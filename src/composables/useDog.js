@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { config } from '../config.js'
 
 const DROWSY_MS = 2500
@@ -42,7 +42,7 @@ export function useDog(screen) {
     const [min, max] = config.dog.chatterEverySeconds
     chatterTimer = setTimeout(() => {
       if (sleep.value === 'awake' && !bubble.value) {
-        const lines = config.dog.chatter[screen.value].filter((line) => line !== lastLine)
+        const lines = (config.dog.chatter[screen.value] ?? []).filter((line) => line !== lastLine)
         if (lines.length) {
           lastLine = lines[Math.floor(Math.random() * lines.length)]
           say(lastLine)
@@ -62,6 +62,15 @@ export function useDog(screen) {
     say(taps === 5 ? config.dog.tapFive : config.dog.tap)
     if (taps === 5) taps = 0
   }
+
+  // เข้าหน้าใหม่: หมาต้องตื่น และรอวิ่งถึงที่ก่อนค่อยเริ่มพูด
+  watch(screen, () => {
+    restart()
+    clearTimeout(bubbleTimer)
+    bubble.value = ''
+    clearTimeout(chatterTimer)
+    scheduleChatter()
+  })
 
   const events = ['pointerdown', 'keydown']
   onMounted(() => {

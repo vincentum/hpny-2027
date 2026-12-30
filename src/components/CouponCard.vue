@@ -58,4 +58,10 @@ h2 { margin: 0; font-size: 25px; font-weight: 700; line-height: 1.6; color: var(
 .compact .note { font-size: 14px; line-height: 1.6; }
 .compact .label { font-size: 13px; line-height: 1.5; }
 .special .words { border-color: #d69a35; }
+@media (max-height: 640px) {
+  .compact { padding-top: 3px; padding-bottom: 3px; }
+  .compact h2 { font-size: 17px; line-height: 1.5; }
+  .compact .note { font-size: 13px; line-height: 1.5; }
+  .compact .label { font-size: 12px; line-height: 1.4; }
+}
 </style>

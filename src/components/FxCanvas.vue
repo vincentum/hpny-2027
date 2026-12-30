@@ -3,11 +3,11 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { reducedMotion } from '../composables/motion.js'
 
 const props = defineProps({
-  // true = ยิงพลุต่อเนื่อง, false = รอเรียก confetti()
+  // true = ยิงพลุต่อเนื่อง, false = รอเรียก confetti() หรือ shoot()
   fireworks: Boolean,
 })
 
-const MAX_PARTICLES = 380
+const MAX_PARTICLES = 800
 const COLORS = ['#ffd166', '#ff6b5e', '#fff3d6', '#7ee0c3', '#8fb8ff', '#ff9ecb', '#c9a2ff']
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 const between = (a, b) => a + Math.random() * (b - a)
@@ -44,20 +44,21 @@ function launch() {
   })
 }
 
-function explode(x, y, color) {
+// linger = ประกายค้างนานกี่เท่าของปกติ
+function explode(x, y, color, scale = 1, linger = 1) {
   const count = Math.min(Math.round(between(48, 68)), MAX_PARTICLES - particles.length)
   const second = pick(COLORS)
-  const power = between(150, 250)
+  const power = between(150, 250) * scale
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2 + between(-0.08, 0.08)
     const speed = power * (i % 3 === 0 ? between(0.35, 0.6) : between(0.8, 1.05))
-    const life = between(1.1, 1.9)
+    const life = between(1.1, 1.9) * linger
     particles.push({
       x,
       y,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      gravity: 95,
+      gravity: 95 / linger ** 2,
       drag: 1.5,
       life,
       maxLife: life,
@@ -65,6 +66,23 @@ function explode(x, y, color) {
       color: i % 3 === 0 ? second : color,
     })
   }
+}
+
+// ยิงพลุลูกเดียวไปที่ตำแหน่ง (สัดส่วนของจอ 0-1) แล้วเรียก onBurst ตอนแตก
+function shoot(fx, fy, color, { onBurst, big = false, linger = 1 } = {}) {
+  const x = width * fx
+  const targetY = height * fy
+  if (reducedMotion()) {
+    particles = []
+    explode(x, targetY, color)
+    for (let i = 0; i < 24; i++) step(1 / 60)
+    draw()
+    onBurst?.()
+    return
+  }
+  const y = height + 10
+  rockets.push({ x, y, targetY, vy: -(y - targetY) / 0.85, color, big, linger, onBurst })
+  start()
 }
 
 function confetti(x, y, amount = 90) {
@@ -98,14 +116,16 @@ function step(dt) {
     untilLaunch -= dt
     if (untilLaunch <= 0) {
       if (particles.length < MAX_PARTICLES - 70) launch()
-      untilLaunch = between(0.45, 0.95)
+      untilLaunch = between(0.3, 0.65)
     }
   }
 
   rockets = rockets.filter((r) => {
     r.y += r.vy * dt
     if (r.y > r.targetY) return true
-    explode(r.x, r.y, r.color)
+    explode(r.x, r.y, r.color, r.big ? 1.7 : 1, r.linger)
+    if (r.big) explode(r.x, r.y, r.color, 1.15, r.linger)
+    r.onBurst?.()
     return false
   })
 
@@ -177,7 +197,7 @@ function tick(now) {
   last = now
   step(dt)
   draw()
-  frame = props.fireworks || particles.length ? requestAnimationFrame(tick) : 0
+  frame = props.fireworks || particles.length || rockets.length ? requestAnimationFrame(tick) : 0
 }
 
 function start() {
@@ -193,7 +213,7 @@ function stop() {
 
 function onVisibility() {
   if (document.hidden) stop()
-  else if ((props.fireworks && !reducedMotion()) || particles.length) start()
+  else if ((props.fireworks && !reducedMotion()) || particles.length || rockets.length) start()
 }
 
 onMounted(() => {
@@ -210,7 +230,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibility)
 })
 
-defineExpose({ confetti })
+defineExpose({ confetti, shoot })
 </script>
 
 <template>

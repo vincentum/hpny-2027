@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import NightSky from './components/NightSky.vue'
+import OpeningScreen from './components/OpeningScreen.vue'
 import IntroScreen from './components/IntroScreen.vue'
 import OpenScreen from './components/OpenScreen.vue'
 import EndScreen from './components/EndScreen.vue'
@@ -8,14 +9,15 @@ import { TOTAL, useGifts } from './composables/useGifts.js'
 import { useDog } from './composables/useDog.js'
 
 const { prizes, opened, collected, commit } = useGifts()
-const screen = ref(opened.value >= TOTAL ? 'end' : opened.value > 0 ? 'open' : 'intro')
+const screen = ref(opened.value >= TOTAL ? 'end' : opened.value > 0 ? 'open' : 'opening')
 const { sleep, bubble, pet } = useDog(screen)
 </script>
 
 <template>
   <NightSky :moon="screen === 'intro'" />
   <Transition name="fade" mode="out-in">
-    <IntroScreen v-if="screen === 'intro'" :sleep="sleep" :bubble="bubble" @pet="pet" @start="screen = 'open'" />
+    <OpeningScreen v-if="screen === 'opening'" @done="screen = 'intro'" />
+    <IntroScreen v-else-if="screen === 'intro'" :sleep="sleep" :bubble="bubble" @pet="pet" @start="screen = 'open'" />
     <OpenScreen
       v-else-if="screen === 'open'"
       :prizes="prizes"
