@@ -1,0 +1,229 @@
+<script setup>
+import { onMounted, onUnmounted, ref } from 'vue'
+import { reducedMotion } from '../composables/motion.js'
+
+const props = defineProps({
+  // true = ยิงพลุต่อเนื่อง, false = รอเรียก confetti()
+  fireworks: Boolean,
+})
+
+const MAX_PARTICLES = 380
+const COLORS = ['#ffd166', '#ff6b5e', '#fff3d6', '#7ee0c3', '#8fb8ff', '#ff9ecb', '#c9a2ff']
+const pick = (list) => list[Math.floor(Math.random() * list.length)]
+const between = (a, b) => a + Math.random() * (b - a)
+
+const canvas = ref(null)
+let ctx
+let width = 0
+let height = 0
+let particles = []
+let rockets = []
+let frame = 0
+let last = 0
+let untilLaunch = 0.2
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  width = canvas.value.clientWidth
+  height = canvas.value.clientHeight
+  canvas.value.width = Math.round(width * dpr)
+  canvas.value.height = Math.round(height * dpr)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  if (props.fireworks && reducedMotion()) drawStill()
+}
+
+function launch() {
+  const targetY = between(height * 0.08, height * 0.7)
+  const y = height + 10
+  rockets.push({
+    x: between(width * 0.12, width * 0.88),
+    y,
+    targetY,
+    vy: -(y - targetY) / 0.8,
+    color: pick(COLORS),
+  })
+}
+
+function explode(x, y, color) {
+  const count = Math.min(Math.round(between(48, 68)), MAX_PARTICLES - particles.length)
+  const second = pick(COLORS)
+  const power = between(150, 250)
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + between(-0.08, 0.08)
+    const speed = power * (i % 3 === 0 ? between(0.35, 0.6) : between(0.8, 1.05))
+    const life = between(1.1, 1.9)
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      gravity: 95,
+      drag: 1.5,
+      life,
+      maxLife: life,
+      size: between(1.8, 3),
+      color: i % 3 === 0 ? second : color,
+    })
+  }
+}
+
+function confetti(x, y, amount = 90) {
+  if (reducedMotion()) return
+  const count = Math.min(amount, MAX_PARTICLES - particles.length)
+  for (let i = 0; i < count; i++) {
+    const angle = between(-Math.PI * 0.92, -Math.PI * 0.08)
+    const speed = between(220, 620)
+    const life = between(1.7, 2.8)
+    particles.push({
+      paper: true,
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      gravity: 560,
+      drag: 1.4,
+      life,
+      maxLife: life,
+      size: between(6, 11),
+      spin: between(-9, 9),
+      angle: between(0, 6),
+      color: pick(COLORS),
+    })
+  }
+  start()
+}
+
+function step(dt) {
+  if (props.fireworks) {
+    untilLaunch -= dt
+    if (untilLaunch <= 0) {
+      if (particles.length < MAX_PARTICLES - 70) launch()
+      untilLaunch = between(0.45, 0.95)
+    }
+  }
+
+  rockets = rockets.filter((r) => {
+    r.y += r.vy * dt
+    if (r.y > r.targetY) return true
+    explode(r.x, r.y, r.color)
+    return false
+  })
+
+  particles = particles.filter((p) => {
+    const slow = Math.exp(-p.drag * dt)
+    p.vx *= slow
+    p.vy = p.vy * slow + p.gravity * dt
+    p.x += p.vx * dt
+    p.y += p.vy * dt
+    if (p.paper) p.angle += p.spin * dt
+    p.life -= dt
+    return p.life > 0 && p.y < height + 30
+  })
+}
+
+function streak(x, y, dx, dy, size, color) {
+  ctx.strokeStyle = color
+  ctx.lineWidth = size
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  ctx.lineTo(x - dx, y - dy)
+  ctx.stroke()
+}
+
+function draw() {
+  ctx.clearRect(0, 0, width, height)
+  ctx.lineCap = 'round'
+
+  for (const r of rockets) {
+    ctx.globalAlpha = 0.9
+    streak(r.x, r.y, 0, -22, 2.5, r.color)
+  }
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.min(1, (p.life / p.maxLife) * 1.5)
+    if (p.paper) {
+      ctx.save()
+      ctx.translate(p.x, p.y)
+      ctx.rotate(p.angle)
+      ctx.scale(1, Math.cos(p.angle * 1.7))
+      ctx.fillStyle = p.color
+      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66)
+      ctx.restore()
+    } else {
+      streak(p.x, p.y, p.vx * 0.06, p.vy * 0.06, p.size, p.color)
+    }
+  }
+  ctx.globalAlpha = 1
+}
+
+// ลดการเคลื่อนไหว: วาดพลุนิ่งๆ ภาพเดียว
+function drawStill() {
+  particles = []
+  for (const [x, y, color] of [
+    [0.2, 0.15, COLORS[0]],
+    [0.8, 0.12, COLORS[1]],
+    [0.52, 0.3, COLORS[4]],
+  ]) {
+    explode(width * x, height * y, color)
+  }
+  untilLaunch = 99
+  for (let i = 0; i < 24; i++) step(1 / 60)
+  rockets = []
+  draw()
+}
+
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 0.034)
+  last = now
+  step(dt)
+  draw()
+  frame = props.fireworks || particles.length ? requestAnimationFrame(tick) : 0
+}
+
+function start() {
+  if (frame || document.hidden) return
+  last = performance.now()
+  frame = requestAnimationFrame(tick)
+}
+
+function stop() {
+  cancelAnimationFrame(frame)
+  frame = 0
+}
+
+function onVisibility() {
+  if (document.hidden) stop()
+  else if ((props.fireworks && !reducedMotion()) || particles.length) start()
+}
+
+onMounted(() => {
+  ctx = canvas.value.getContext('2d')
+  resize()
+  window.addEventListener('resize', resize)
+  document.addEventListener('visibilitychange', onVisibility)
+  if (props.fireworks && !reducedMotion()) start()
+})
+
+onUnmounted(() => {
+  stop()
+  window.removeEventListener('resize', resize)
+  document.removeEventListener('visibilitychange', onVisibility)
+})
+
+defineExpose({ confetti })
+</script>
+
+<template>
+  <canvas ref="canvas" class="fx" aria-hidden="true"></canvas>
+</template>
+
+<style scoped>
+.fx {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+</style>

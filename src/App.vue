@@ -1,0 +1,33 @@
+<script setup>
+import { ref } from 'vue'
+import NightSky from './components/NightSky.vue'
+import IntroScreen from './components/IntroScreen.vue'
+import OpenScreen from './components/OpenScreen.vue'
+import EndScreen from './components/EndScreen.vue'
+import { TOTAL, useGifts } from './composables/useGifts.js'
+import { useDog } from './composables/useDog.js'
+
+const { prizes, opened, collected, commit } = useGifts()
+const { sleep, bubble, pet } = useDog()
+
+const screen = ref(opened.value >= TOTAL ? 'end' : opened.value > 0 ? 'open' : 'intro')
+</script>
+
+<template>
+  <NightSky :moon="screen !== 'end'" />
+  <Transition name="fade" mode="out-in">
+    <IntroScreen v-if="screen === 'intro'" :sleep="sleep" :bubble="bubble" @pet="pet" @start="screen = 'open'" />
+    <OpenScreen
+      v-else-if="screen === 'open'"
+      :prizes="prizes"
+      :opened="opened"
+      :collected="collected"
+      :sleep="sleep"
+      :bubble="bubble"
+      @pet="pet"
+      @reveal="commit"
+      @finish="screen = 'end'"
+    />
+    <EndScreen v-else :coupons="collected" :sleep="sleep" :bubble="bubble" @pet="pet" />
+  </Transition>
+</template>
