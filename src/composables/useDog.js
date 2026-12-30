@@ -18,7 +18,11 @@ export function useDog(screen) {
     sleep.value = 'awake'
     sleepTimer = setTimeout(() => {
       sleep.value = 'drowsy'
-      sleepTimer = setTimeout(() => (sleep.value = 'asleep'), DROWSY_MS)
+      sleepTimer = setTimeout(() => {
+        sleep.value = 'asleep'
+        // ตื่นเองได้ ไม่ต้องรอให้แตะ
+        sleepTimer = setTimeout(restart, config.dog.napSeconds * 1000)
+      }, DROWSY_MS)
     }, config.dog.sleepAfterSeconds * 1000)
   }
 

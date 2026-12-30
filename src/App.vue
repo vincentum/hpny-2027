@@ -13,7 +13,7 @@ const { sleep, bubble, pet } = useDog(screen)
 </script>
 
 <template>
-  <NightSky :moon="screen !== 'end'" />
+  <NightSky :moon="screen === 'intro'" />
   <Transition name="fade" mode="out-in">
     <IntroScreen v-if="screen === 'intro'" :sleep="sleep" :bubble="bubble" @pet="pet" @start="screen = 'open'" />
     <OpenScreen
