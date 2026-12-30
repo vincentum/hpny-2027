@@ -14,6 +14,7 @@ const canShare = ref(false)
 const canDownload = ref(false)
 const parts = ref(null)
 let file
+let openedAt = 0
 
 const ua = navigator.userAgent
 const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
@@ -22,6 +23,7 @@ const inApp = /Instagram|FBAN|FBAV|Line\//.test(ua)
 async function open() {
   if (status.value !== 'closed') return
   status.value = 'making'
+  openedAt = Date.now()
   await nextTick()
   try {
     const { blob, url } = await makeCard({
@@ -31,6 +33,7 @@ async function open() {
       lightsSvg: document.querySelector('.sky .lights'),
       townSvg: document.querySelector('.sky .town'),
     })
+    if (status.value !== 'making') return // ปิดไปก่อนรูปเสร็จ
     file = new File([blob], FILE_NAME, { type: 'image/png' })
     image.value = url
     canShare.value = !!navigator.canShare?.({ files: [file] })
@@ -38,7 +41,7 @@ async function open() {
     canDownload.value = !canShare.value && !isIOS && !inApp
     status.value = 'ready'
   } catch {
-    status.value = 'failed'
+    if (status.value === 'making') status.value = 'failed'
   }
 }
 
@@ -52,6 +55,8 @@ async function share() {
 }
 
 function close() {
+  // ปุ่มปิดอาจทับตำแหน่งปุ่มที่เพิ่งกด กันแตะรัวแล้วปิดเอง
+  if (Date.now() - openedAt < 700) return
   status.value = 'closed'
 }
 </script>
