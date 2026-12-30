@@ -11,7 +11,7 @@ defineEmits(['pet'])
 
 <template>
   <main class="screen end">
-    <FxCanvas fireworks />
+    <FxCanvas fireworks keep-clear=".sign, .end h1, .end .lead, .coupon" />
     <header>
       <div class="sign">
         <p>{{ config.end.greeting }}</p>

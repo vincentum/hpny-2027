@@ -5,6 +5,8 @@ import { reducedMotion } from '../composables/motion.js'
 const props = defineProps({
   // true = ยิงพลุต่อเนื่อง, false = รอเรียก confetti() หรือ shoot()
   fireworks: Boolean,
+  // selector ของส่วนที่ต้องอ่านง่าย พลุจะไม่แตกตรงนั้นและประกายที่ลอยผ่านจะจางลง
+  keepClear: String,
 })
 
 const MAX_PARTICLES = 800
@@ -21,6 +23,8 @@ let rockets = []
 let frame = 0
 let last = 0
 let untilLaunch = 0.2
+let clearAreas = []
+let untilMeasure = 0
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -32,11 +36,44 @@ function resize() {
   if (props.fireworks && reducedMotion()) drawStill()
 }
 
+// วัดจากตัวหนังสือจริง ไม่ใช่กรอบเต็มความกว้าง
+function measure() {
+  untilMeasure = 0.5
+  if (!props.keepClear) return
+  clearAreas = [...document.querySelectorAll(props.keepClear)].map((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return el.matches('.coupon') ? el.getBoundingClientRect() : range.getBoundingClientRect()
+  })
+}
+
+const distance = (r, x, y) =>
+  Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
+
+// 1 = สว่างเต็มที่ และจางลงเมื่อเข้าใกล้ข้อความ
+function visibility(x, y) {
+  let v = 1
+  for (const r of clearAreas) v = Math.min(v, 0.08 + 0.92 * Math.max(0, (distance(r, x, y) - 10) / 24))
+  return Math.min(1, v)
+}
+
+function burstPoint() {
+  let best = { x: width / 2, y: height * 0.8, room: -1 }
+  for (let i = 0; i < 30; i++) {
+    const x = between(width * 0.08, width * 0.92)
+    const y = between(height * 0.08, height * (clearAreas.length ? 0.86 : 0.7))
+    const room = clearAreas.reduce((d, r) => Math.min(d, distance(r, x, y)), Infinity)
+    if (room > 40) return { x, y }
+    if (room > best.room) best = { x, y, room }
+  }
+  return best
+}
+
 function launch() {
-  const targetY = between(height * 0.08, height * 0.7)
+  const { x, y: targetY } = burstPoint()
   const y = height + 10
   rockets.push({
-    x: between(width * 0.12, width * 0.88),
+    x,
     y,
     targetY,
     vy: -(y - targetY) / 0.8,
@@ -112,6 +149,7 @@ function confetti(x, y, amount = 90) {
 }
 
 function step(dt) {
+  if (props.keepClear && (untilMeasure -= dt) <= 0) measure()
   if (props.fireworks) {
     untilLaunch -= dt
     if (untilLaunch <= 0) {
@@ -155,12 +193,12 @@ function draw() {
   ctx.lineCap = 'round'
 
   for (const r of rockets) {
-    ctx.globalAlpha = 0.9
+    ctx.globalAlpha = 0.9 * visibility(r.x, r.y)
     streak(r.x, r.y, 0, -22, 2.5, r.color)
   }
 
   for (const p of particles) {
-    ctx.globalAlpha = Math.min(1, (p.life / p.maxLife) * 1.5)
+    ctx.globalAlpha = Math.min(1, (p.life / p.maxLife) * 1.5) * visibility(p.x, p.y)
     if (p.paper) {
       ctx.save()
       ctx.translate(p.x, p.y)
@@ -179,12 +217,10 @@ function draw() {
 // ลดการเคลื่อนไหว: วาดพลุนิ่งๆ ภาพเดียว
 function drawStill() {
   particles = []
-  for (const [x, y, color] of [
-    [0.2, 0.15, COLORS[0]],
-    [0.8, 0.12, COLORS[1]],
-    [0.52, 0.3, COLORS[4]],
-  ]) {
-    explode(width * x, height * y, color)
+  measure()
+  for (const color of [COLORS[0], COLORS[1], COLORS[4]]) {
+    const { x, y } = burstPoint()
+    explode(x, y, color)
   }
   untilLaunch = 99
   for (let i = 0; i < 24; i++) step(1 / 60)
@@ -222,6 +258,8 @@ onMounted(() => {
   window.addEventListener('resize', resize)
   document.addEventListener('visibilitychange', onVisibility)
   if (props.fireworks && !reducedMotion()) start()
+  // ฟอนต์มาแล้วขนาดข้อความเปลี่ยน ภาพนิ่งต้องวาดใหม่
+  if (props.fireworks && reducedMotion()) document.fonts?.ready.then(() => canvas.value && drawStill())
 })
 
 onUnmounted(() => {
