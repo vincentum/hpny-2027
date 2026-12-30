@@ -3,7 +3,7 @@ import { config } from '../config.js'
 
 const DROWSY_MS = 2500
 
-export function useDog() {
+export function useDog(screen) {
   const sleep = ref('awake') // awake | drowsy | asleep
   const bubble = ref('')
   let taps = 0
@@ -38,7 +38,7 @@ export function useDog() {
     const [min, max] = config.dog.chatterEverySeconds
     chatterTimer = setTimeout(() => {
       if (sleep.value === 'awake' && !bubble.value) {
-        const lines = config.dog.chatter.filter((line) => line !== lastLine)
+        const lines = config.dog.chatter[screen.value].filter((line) => line !== lastLine)
         if (lines.length) {
           lastLine = lines[Math.floor(Math.random() * lines.length)]
           say(lastLine)

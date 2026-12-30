@@ -8,9 +8,8 @@ import { TOTAL, useGifts } from './composables/useGifts.js'
 import { useDog } from './composables/useDog.js'
 
 const { prizes, opened, collected, commit } = useGifts()
-const { sleep, bubble, pet } = useDog()
-
 const screen = ref(opened.value >= TOTAL ? 'end' : opened.value > 0 ? 'open' : 'intro')
+const { sleep, bubble, pet } = useDog(screen)
 </script>
 
 <template>
