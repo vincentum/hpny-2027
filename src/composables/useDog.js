@@ -10,6 +10,8 @@ export function useDog() {
   let justWoke = false
   let sleepTimer
   let bubbleTimer
+  let chatterTimer
+  let lastLine = ''
 
   function restart() {
     clearTimeout(sleepTimer)
@@ -25,6 +27,27 @@ export function useDog() {
     restart()
   }
 
+  function say(text) {
+    bubble.value = text
+    clearTimeout(bubbleTimer)
+    bubbleTimer = setTimeout(() => (bubble.value = ''), 1900)
+  }
+
+  // พูดเองเป็นระยะ เงียบตอนง่วงหรือหลับ และไม่พูดทับตอนถูกแตะ
+  function scheduleChatter() {
+    const [min, max] = config.dog.chatterEverySeconds
+    chatterTimer = setTimeout(() => {
+      if (sleep.value === 'awake' && !bubble.value) {
+        const lines = config.dog.chatter.filter((line) => line !== lastLine)
+        if (lines.length) {
+          lastLine = lines[Math.floor(Math.random() * lines.length)]
+          say(lastLine)
+        }
+      }
+      scheduleChatter()
+    }, (min + Math.random() * (max - min)) * 1000)
+  }
+
   function pet() {
     // แตะตอนหลับคือปลุก ยังไม่นับเป็นการแตะเล่น
     if (justWoke) {
@@ -32,21 +55,21 @@ export function useDog() {
       return
     }
     taps += 1
-    bubble.value = taps === 5 ? config.dog.tapFive : config.dog.tap
+    say(taps === 5 ? config.dog.tapFive : config.dog.tap)
     if (taps === 5) taps = 0
-    clearTimeout(bubbleTimer)
-    bubbleTimer = setTimeout(() => (bubble.value = ''), 1900)
   }
 
   const events = ['pointerdown', 'keydown']
   onMounted(() => {
     events.forEach((e) => window.addEventListener(e, onInput, { capture: true, passive: true }))
     restart()
+    scheduleChatter()
   })
   onUnmounted(() => {
     events.forEach((e) => window.removeEventListener(e, onInput, { capture: true }))
     clearTimeout(sleepTimer)
     clearTimeout(bubbleTimer)
+    clearTimeout(chatterTimer)
   })
 
   return { sleep, bubble, pet }

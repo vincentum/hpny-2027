@@ -210,6 +210,15 @@ async function goOn() {
 .action { display: grid; align-items: center; min-height: 64px; }
 footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 24px; }
 .pup { flex: none; width: min(38vw, 160px, 22vh); }
+/* หน้านี้มีปุ่มอยู่เหนือหัวหมา บอลลูนเลยไปอยู่ข้างๆ แทน */
+.pup :deep(.bubble) { right: auto; bottom: 58px; left: 96%; }
+.pup :deep(.bubble)::after {
+  right: auto;
+  bottom: 9px;
+  left: -9px;
+  border-width: 8px 10px 8px 0;
+  border-color: transparent var(--cream) transparent transparent;
+}
 .tray { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tray li {
   display: grid;
@@ -225,6 +234,7 @@ footer { display: flex; align-items: flex-end; justify-content: space-between; g
 .tray .filled { border: 2.5px solid var(--gold); background: #fff6e3; }
 @media (max-height: 640px) {
   footer { padding-top: 0; }
+  .pup :deep(.bubble) { bottom: 53px; padding: 1px 14px; font-size: 16px; }
   .screen .progress { font-size: 19px; }
 }
 @media (prefers-reduced-motion: reduce) {
