@@ -31,10 +31,10 @@ export function useDog(screen) {
     restart()
   }
 
-  function say(text) {
+  function say(text, ms = 1900) {
     bubble.value = text
     clearTimeout(bubbleTimer)
-    bubbleTimer = setTimeout(() => (bubble.value = ''), 1900)
+    bubbleTimer = setTimeout(() => (bubble.value = ''), ms)
   }
 
   // พูดเองเป็นระยะ เงียบตอนง่วงหรือหลับ และไม่พูดทับตอนถูกแตะ
@@ -50,6 +50,14 @@ export function useDog(screen) {
       }
       scheduleChatter()
     }, (min + Math.random() * (max - min)) * 1000)
+  }
+
+  // หน้าที่มีอนิเมชันก่อน: เงียบไว้จนฉากพร้อม แล้วเริ่มด้วยประโยคแรกเสมอ
+  function greet() {
+    lastLine = config.dog.firstLine[screen.value]
+    say(lastLine, 3200)
+    clearTimeout(chatterTimer)
+    scheduleChatter()
   }
 
   function pet() {
@@ -69,7 +77,7 @@ export function useDog(screen) {
     clearTimeout(bubbleTimer)
     bubble.value = ''
     clearTimeout(chatterTimer)
-    scheduleChatter()
+    if (!config.dog.firstLine[screen.value]) scheduleChatter()
   })
 
   const events = ['pointerdown', 'keydown']
@@ -85,5 +93,5 @@ export function useDog(screen) {
     clearTimeout(chatterTimer)
   })
 
-  return { sleep, bubble, pet }
+  return { sleep, bubble, pet, greet }
 }

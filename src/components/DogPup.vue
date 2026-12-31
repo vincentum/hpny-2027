@@ -1,19 +1,21 @@
 <script setup>
 import { computed } from 'vue'
 import { config } from '../config.js'
+import BouquetArt from './BouquetArt.vue'
 
 const props = defineProps({
-  mood: { type: String, default: 'idle' }, // run | idle | jump
+  mood: { type: String, default: 'idle' }, // run | idle | jump | sit
   sleep: { type: String, default: 'awake' }, // awake | drowsy | asleep
   bubble: { type: String, default: '' },
-  carry: Boolean,
+  carry: Boolean, // คาบกล่องของขวัญ
+  bouquet: Boolean, // คาบช่อดอกไม้
 })
 defineEmits(['pet'])
 
 const state = computed(() => (props.sleep === 'awake' ? props.mood : props.sleep))
 const asleep = computed(() => props.sleep === 'asleep')
 const happy = computed(() => !!props.bubble && !asleep.value)
-const mouthOpen = computed(() => !props.carry && (happy.value || state.value === 'jump'))
+const mouthOpen = computed(() => !props.carry && !props.bouquet && (happy.value || state.value === 'jump' || state.value === 'sit'))
 </script>
 
 <template>
@@ -81,7 +83,10 @@ const mouthOpen = computed(() => !props.carry && (happy.value || state.value ===
 
             <path class="ear" d="M206 26c-18-5-35 9-41 32-6 21-2 41 11 43 15 2 23-14 27-33 3-15 12-35 3-42Z" fill="#643a1b" />
 
-            <g v-if="carry" class="parcel">
+            <g v-if="bouquet" class="parcel">
+              <g transform="translate(267 80) rotate(38) scale(0.68)"><BouquetArt class="held" x="-80" y="-165" width="160" height="200" /></g>
+            </g>
+            <g v-else-if="carry" class="parcel">
               <path d="M262 76c-4 6-6 10-6 18M262 76c6 6 8 10 7 18" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round" />
               <rect x="238" y="98" width="48" height="38" rx="6" fill="#d8383a" />
               <rect x="234" y="91" width="56" height="13" rx="5" fill="#f05f58" />
@@ -112,7 +117,7 @@ const mouthOpen = computed(() => !props.carry && (happy.value || state.value ===
   font: inherit;
   cursor: pointer;
 }
-svg {
+.dog > svg {
   display: block;
   width: 100%;
   overflow: visible;
@@ -168,7 +173,7 @@ svg {
   96% { transform: scaleY(0.08); }
 }
 
-.is-idle .tail, .is-jump .tail { animation: wag 0.34s ease-in-out infinite alternate; }
+.is-idle .tail, .is-jump .tail, .is-sit .tail { animation: wag 0.34s ease-in-out infinite alternate; }
 @keyframes wag { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
 .is-idle .ear { animation: ear 3.4s ease-in-out infinite; }
 @keyframes ear {
@@ -212,6 +217,12 @@ svg {
 .is-jump .leg.front { animation: kick-front 0.86s infinite; }
 @keyframes kick { 0%, 88%, 100% { transform: none; } 45% { transform: rotate(26deg); } }
 @keyframes kick-front { 0%, 88%, 100% { transform: none; } 45% { transform: rotate(-32deg); } }
+
+/* นั่ง: ก้นลงพื้น ขาหน้ายังตั้ง */
+.leg { transition: transform 0.4s ease; }
+.is-sit .upper { transform-origin: 180px 130px; transform: translateY(-14px) rotate(-25deg); }
+.is-sit .head { transform: rotate(21deg); }
+.is-sit .leg.back { transform-origin: 80px 178px; transform: scale(1.15, 0.66); }
 
 .is-drowsy .lid { transform: scaleY(1.05); }
 .is-drowsy .eye { animation: none; }

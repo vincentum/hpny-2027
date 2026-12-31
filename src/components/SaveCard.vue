@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { config } from '../config.js'
 import { makeCard } from '../composables/makeCard.js'
+import BouquetArt from './BouquetArt.vue'
 import DogPup from './DogPup.vue'
 import GiftArt from './GiftArt.vue'
 
@@ -30,6 +31,7 @@ async function open() {
       coupons: props.coupons,
       artSvgs: [...parts.value.querySelectorAll('.art')],
       dogSvg: parts.value.querySelector('.dog svg'),
+      bouquetSvg: parts.value.querySelector('.bouquet'),
       lightsSvg: document.querySelector('.sky .lights'),
       townSvg: document.querySelector('.sky .town'),
     })
@@ -71,6 +73,7 @@ function close() {
         <div ref="parts" class="parts" aria-hidden="true" inert>
           <GiftArt v-for="gift in coupons" :key="gift.id" :kind="gift.art" />
           <DogPup mood="jump" />
+          <BouquetArt />
         </div>
 
         <p v-if="status === 'making'" class="lead">{{ config.save.making }}</p>

@@ -114,12 +114,12 @@ function drawSky(ctx) {
   ctx.globalAlpha = 1
 }
 
-export async function makeCard({ coupons, artSvgs, dogSvg, lightsSvg, townSvg }) {
+export async function makeCard({ coupons, artSvgs, dogSvg, bouquetSvg, lightsSvg, townSvg }) {
   await Promise.all(
     ['500', '700'].map((weight) => document.fonts?.load(`${weight} 40px Mali`, 'สวัสดี Happy 2027')),
   ).catch(() => {}) // โหลดฟอนต์ไม่ได้ก็ใช้ฟอนต์ไทยของเครื่องแทน
-  const [dog, lights, town, ...arts] = await Promise.all(
-    [dogSvg, lightsSvg, townSvg, ...artSvgs].map(svgToImage),
+  const [dog, bouquet, lights, town, ...arts] = await Promise.all(
+    [dogSvg, bouquetSvg, lightsSvg, townSvg, ...artSvgs].map(svgToImage),
   )
 
   const canvas = document.createElement('canvas')
@@ -213,10 +213,15 @@ export async function makeCard({ coupons, artSvgs, dogSvg, lightsSvg, townSvg })
     y += h + 30
   })
 
-  // หมาน้อย
-  const dogH = Math.min(300, H - 50 - (y + 20))
+  // หมาน้อยกับช่อดอกไม้
+  const room = H - 50 - (y + 20)
+  const dogH = Math.min(290, room)
   const dogW = dogH * (300 / 190)
-  ctx.drawImage(dog, (W - dogW) / 2, H - 50 - dogH, dogW, dogH)
+  const bouquetH = Math.min(380, room)
+  const bouquetW = bouquetH * (160 / 200)
+  const left = (W - dogW - 30 - bouquetW) / 2
+  ctx.drawImage(dog, left, H - 50 - dogH, dogW, dogH)
+  ctx.drawImage(bouquet, left + dogW + 30, H - 50 - bouquetH, bouquetW, bouquetH)
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('png')
